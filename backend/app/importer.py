@@ -168,6 +168,12 @@ def import_csv(db, group_id: int, filepath: str, imported_by_user_id: int) -> di
     def desc_key(desc):
         return "".join(ch for ch in desc.lower() if ch.isalnum())
 
+    STOPWORDS = {"at", "the", "of", "for", "-", "a", "an"}
+
+    def sig_tokens(desc):
+        raw = desc.lower().replace("-", " ")
+        return {w for w in raw.split() if w not in STOPWORDS}
+
     with open(filepath, newline="") as f:
         reader = csv.DictReader(f)
         for row_num, row in enumerate(reader, start=1):
@@ -238,6 +244,13 @@ def import_csv(db, group_id: int, filepath: str, imported_by_user_id: int) -> di
             amount_inr_raw = round(amount_raw * fx_rate, 2)
 
             is_void = False
+            if amount_inr_raw < 0:
+                anomaly_types.append("negative_amount")
+                notes_parts.append(
+                    f"Amount is negative ({amount_raw} {currency}); treated as a legitimate refund/credit "
+                    f"(e.g. a cancelled booking), not an error -- it reduces the payer's credit and reduces "
+                    f"each participant's share proportionally rather than being rejected (see DECISIONS.md)."
+                )
             if amount_inr_raw == 0:
                 anomaly_types.append("zero_amount")
                 notes_parts.append("Amount is 0 (note says 'counted twice earlier, fixing later'). "
@@ -388,16 +401,27 @@ def import_csv(db, group_id: int, filepath: str, imported_by_user_id: int) -> di
                 )
 
             # ---- duplicate detection ----
-            dkey = (exp_date.date(), payer.id, round(amount_inr_raw, 2), desc_key(row["description"]))
+            # Two shapes of duplicate we need to catch (both appear in the real data):
+            #  1. Same payer, same date, same amount/description -- an exact re-entry.
+            #  2. DIFFERENT payer, same date, overlapping participants, near-identical
+            #     description ("Dinner at Thalassa" / "Thalassa dinner") -- two flatmates
+            #     each logged the same real-world event with a different amount.
+            participant_names_now = {p[0] for p in resolved_participants}
+            tokens_now = sig_tokens(row["description"])
+            dkey = (exp_date.date(), payer.id, round(amount_inr_raw, 2), desc_key(row["description"]),
+                    tokens_now, participant_names_now)
             fuzzy_match = None
             for prev in active_expenses_seen:
-                if prev[0] == dkey[0] and prev[1] == dkey[1]:
-                    # same date & payer: same amount+similar description, OR same description literally
-                    same_amount = prev[2] == dkey[2]
-                    same_desc = prev[3] == dkey[3]
-                    if same_amount or same_desc:
-                        fuzzy_match = prev
-                        break
+                prev_date, prev_payer, prev_amount, prev_desckey, prev_tokens, prev_participants = prev
+                if prev_date != dkey[0]:
+                    continue
+                same_payer_exact = prev_payer == dkey[1] and (prev_amount == dkey[2] or prev_desckey == dkey[3])
+                token_overlap = len(prev_tokens & tokens_now) / max(1, min(len(prev_tokens), len(tokens_now)))
+                participant_overlap = len(prev_participants & participant_names_now) >= 2
+                cross_payer_same_event = token_overlap >= 0.5 and participant_overlap
+                if same_payer_exact or cross_payer_same_event:
+                    fuzzy_match = prev
+                    break
             if fuzzy_match:
                 anomaly_types.append("duplicate_candidate")
                 log_anomaly(

@@ -328,4 +328,6 @@ def seed_demo(db: Session = Depends(get_db)):
     return {"group_id": group.id, "name": group.name}
 
 
-app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")
+import os as _os
+_FRONTEND_DIR = _os.path.join(_os.path.dirname(__file__), "..", "..", "frontend")
+app.mount("/", StaticFiles(directory=_FRONTEND_DIR, html=True), name="frontend")
