@@ -26,6 +26,12 @@ app.add_middleware(
 )
 
 
+@app.exception_handler(ValueError)
+async def value_error_handler(request, exc: ValueError):
+    from fastapi.responses import JSONResponse
+    return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+
 # ---------- auth dependency ----------
 def get_current_user(authorization: Optional[str] = Header(None), db: Session = Depends(get_db)) -> User:
     token = None
@@ -279,9 +285,20 @@ def import_expenses(group_id: int, filepath: str, imported_by_user_id: int, db: 
     return result
 
 
+@app.get("/groups/{group_id}/import/latest")
+def latest_import_batch(group_id: int, db: Session = Depends(get_db)):
+    batch = (db.query(ImportBatch).filter(ImportBatch.group_id == group_id)
+             .order_by(ImportBatch.id.desc()).first())
+    if not batch:
+        raise HTTPException(404, "No import has been run for this group yet")
+    return import_report(group_id, batch.id, db)
+
+
 @app.get("/groups/{group_id}/import/report/{batch_id}")
 def import_report(group_id: int, batch_id: int, db: Session = Depends(get_db)):
     batch = db.query(ImportBatch).get(batch_id)
+    if not batch or batch.group_id != group_id:
+        raise HTTPException(404, "Import batch not found")
     anomalies = db.query(ImportAnomaly).filter(ImportAnomaly.batch_id == batch_id).order_by(
         ImportAnomaly.row_number).all()
     return {
