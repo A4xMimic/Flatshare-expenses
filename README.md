@@ -2,7 +2,7 @@
 
 Built for the Spreetail "Build a Shared Expenses App" assignment.
 
-**Live app:** https://https://flatshare.onrender.com
+**Live app:** https://flatshare.onrender.com
 
 (demo accounts: aisha / rohan / priya / meera / sam / dev — password `flat123`)
 
