@@ -60,7 +60,8 @@ class GroupCreateRequest(BaseModel):
 
 
 class MemberAddRequest(BaseModel):
-    username: str
+    username: Optional[str] = None
+    user_id: Optional[int] = None
     joined_at: Optional[str] = None
 
 
@@ -146,22 +147,60 @@ def list_members(group_id: int, db: Session = Depends(get_db)):
     for r in rows:
         u = db.query(User).get(r.user_id)
         out.append({
-            "user_id": u.id, "display_name": u.display_name, "is_guest": u.is_guest,
+            "user_id": u.id, "username": u.username, "display_name": u.display_name, "is_guest": u.is_guest,
             "joined_at": r.joined_at.isoformat(), "left_at": r.left_at.isoformat() if r.left_at else None,
             "active": r.left_at is None,
         })
     return out
 
 
+@app.get("/users/search")
+def search_users(q: str = "", group_id: Optional[int] = None, user: User = Depends(get_current_user),
+                  db: Session = Depends(get_db)):
+    """Powers the member-add autocomplete. Always returns username alongside
+    display_name so two different people who happen to share a first name
+    (e.g. two "Priya"s with different usernames) are never ambiguous to
+    pick between. Excludes people already active in the given group."""
+    query = db.query(User).filter(User.is_guest.is_(False))
+    q = q.strip().lower()
+    if q:
+        like = f"%{q}%"
+        query = query.filter(
+            (User.username.ilike(like)) | (User.display_name.ilike(like))
+        )
+    results = query.order_by(User.display_name).limit(10).all()
+    if group_id is not None:
+        active_ids = {
+            m.user_id for m in db.query(GroupMembership).filter(
+                GroupMembership.group_id == group_id, GroupMembership.left_at.is_(None)
+            ).all()
+        }
+        results = [u for u in results if u.id not in active_ids]
+    return [{"id": u.id, "username": u.username, "display_name": u.display_name} for u in results]
+
+
 @app.post("/groups/{group_id}/members")
 def add_member(group_id: int, req: MemberAddRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    u = db.query(User).filter(User.username == req.username.strip().lower()).first()
+    if req.user_id is not None:
+        u = db.query(User).get(req.user_id)
+    elif req.username:
+        u = db.query(User).filter(User.username == req.username.strip().lower()).first()
+    else:
+        raise HTTPException(400, "Provide either user_id or username")
     if not u:
         raise HTTPException(404, "No such user")
+
+    already_active = db.query(GroupMembership).filter(
+        GroupMembership.group_id == group_id, GroupMembership.user_id == u.id,
+        GroupMembership.left_at.is_(None),
+    ).first()
+    if already_active:
+        raise HTTPException(400, f"{u.display_name} is already an active member of this group")
+
     joined = datetime.fromisoformat(req.joined_at) if req.joined_at else datetime.utcnow()
     db.add(GroupMembership(group_id=group_id, user_id=u.id, joined_at=joined))
     db.commit()
-    return {"ok": True}
+    return {"ok": True, "user_id": u.id, "display_name": u.display_name}
 
 
 @app.post("/groups/{group_id}/members/{user_id}/remove")

@@ -142,3 +142,30 @@ tables, one multi-row form, a modal) doesn't need component state
 management, and skipping a JS build step means the whole app is "clone,
 `pip install`, run one script" with zero Node toolchain to go wrong during
 a live evaluation session.
+
+## 13. Member-add is search-driven (typeahead), not free-text username entry
+**Options considered:** (a) keep a plain text field where the user types an
+exact username; (b) a search-as-you-type dropdown showing display name +
+username for every match.
+**Chose (b).** A plain username field has two real failure modes: the adder
+doesn't actually know anyone's exact username, and if two different people
+share a first name (two "Priya"s with different usernames), a typed name
+is genuinely ambiguous — you can silently add the wrong person's account
+to the group. The dropdown always shows `Display Name (@username)` side by
+side, so picking is unambiguous by construction rather than by asking
+people to remember exact usernames. `GET /users/search` also excludes
+people already active in the target group, so the list only ever shows
+someone who could actually be added.
+
+## 14. A user can't be added to a group twice while already active
+This was a latent bug, not a design choice: nothing previously stopped
+`POST /groups/{id}/members` from creating a second active
+`GroupMembership` row for someone already in the group. Since
+`is_active_member()` only checks "does *any* window cover this date," a
+duplicate row didn't break the true/false membership check — but
+`GET /groups/{id}/members` returns every row unfiltered, and the frontend
+builds its default expense-split participant list directly from that
+response. Two active rows for the same person meant they'd appear twice
+in a fresh equal split and be charged double. Fixed by rejecting a second
+active-membership row for the same person with a clear 400, surfaced in
+the UI as a toast rather than a silent failure.

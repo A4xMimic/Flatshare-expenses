@@ -360,6 +360,81 @@ class TestImportAndAnomalies:
         assert villa["amount_inr"] == round(villa["original_amount"] * 83.50, 2)
 
 
+# ---------------- user search / autocomplete ----------------
+class TestUserSearch:
+    def test_search_requires_auth(self, client):
+        r = client.get("/users/search?q=a")
+        assert r.status_code == 401
+
+    def test_search_finds_by_username_and_display_name(self, client):
+        h = auth_header(client, "searchowner")
+        client.post("/auth/signup", json={"username": "zsearchtarget", "password": "abcdef", "display_name": "Zebra Person"})
+        r = client.get("/users/search?q=zsearch", headers=h)
+        assert r.status_code == 200
+        assert any(u["username"] == "zsearchtarget" for u in r.json())
+
+        r = client.get("/users/search?q=zebra", headers=h)
+        assert any(u["username"] == "zsearchtarget" for u in r.json())
+
+    def test_search_disambiguates_same_display_name(self, client):
+        """Two different accounts can share a display name -- search must
+        always expose the distinct username so the picker isn't ambiguous."""
+        h = auth_header(client, "searchowner2")
+        client.post("/auth/signup", json={"username": "priya_a", "password": "abcdef", "display_name": "Priya"})
+        client.post("/auth/signup", json={"username": "priya_b", "password": "abcdef", "display_name": "Priya"})
+        r = client.get("/users/search?q=priya", headers=h)
+        usernames = {u["username"] for u in r.json()}
+        assert {"priya_a", "priya_b"}.issubset(usernames)
+        # every result must carry its own username, not just the shared display name
+        assert all(u["display_name"] == "Priya" and u["username"] for u in r.json() if u["username"] in ("priya_a", "priya_b"))
+
+    def test_search_excludes_users_already_active_in_group(self, client):
+        h = auth_header(client, "searchowner3")
+        gid = client.post("/groups", json={"name": "Exclude Test"}, headers=h).json()["id"]
+        client.post("/auth/signup", json={"username": "alreadyin", "password": "abcdef", "display_name": "Already In"})
+        client.post(f"/groups/{gid}/members", json={"username": "alreadyin"}, headers=h)
+
+        r = client.get(f"/users/search?q=already&group_id={gid}", headers=h)
+        assert "alreadyin" not in {u["username"] for u in r.json()}
+
+        r = client.get("/users/search?q=already", headers=h)  # no group filter -> still found
+        assert "alreadyin" in {u["username"] for u in r.json()}
+
+
+# ---------------- duplicate membership guard ----------------
+class TestDuplicateMembership:
+    def test_cannot_add_same_active_member_twice(self, client):
+        h = auth_header(client, "dupowner")
+        gid = client.post("/groups", json={"name": "Dup Guard Flat"}, headers=h).json()["id"]
+        client.post("/auth/signup", json={"username": "dupmate", "password": "abcdef", "display_name": "Dup Mate"})
+
+        r = client.post(f"/groups/{gid}/members", json={"username": "dupmate"}, headers=h)
+        assert r.status_code == 200
+        r = client.post(f"/groups/{gid}/members", json={"username": "dupmate"}, headers=h)
+        assert r.status_code == 400
+        assert "already an active member" in r.json()["detail"]
+
+        members = client.get(f"/groups/{gid}/members").json()
+        active_rows = [m for m in members if m["display_name"] == "Dup Mate" and m["active"]]
+        assert len(active_rows) == 1  # exactly one active row, never two
+
+    def test_can_rejoin_after_leaving_but_not_while_still_active(self, client):
+        h = auth_header(client, "dupowner2")
+        gid = client.post("/groups", json={"name": "Rejoin Flat"}, headers=h).json()["id"]
+        client.post("/auth/signup", json={"username": "rejoinmate", "password": "abcdef", "display_name": "Rejoin Mate"})
+        client.post(f"/groups/{gid}/members", json={"username": "rejoinmate"}, headers=h)
+
+        members = client.get(f"/groups/{gid}/members").json()
+        uid = next(m["user_id"] for m in members if m["display_name"] == "Rejoin Mate")
+        client.post(f"/groups/{gid}/members/{uid}/remove", headers=h)
+
+        r = client.post(f"/groups/{gid}/members", json={"user_id": uid}, headers=h)
+        assert r.status_code == 200  # rejoin after leaving is fine
+        members = client.get(f"/groups/{gid}/members").json()
+        rejoin_rows = [m for m in members if m["display_name"] == "Rejoin Mate"]
+        assert len(rejoin_rows) == 2  # two membership windows, one closed one open
+
+
 # ---------------- happy-path end-to-end smoke test ----------------
 def test_full_new_user_journey(client):
     r = client.post("/auth/signup", json={"username": "journeyuser", "password": "abcdef", "display_name": "Journey"})
