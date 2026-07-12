@@ -2,6 +2,10 @@
 
 Built for the Spreetail "Build a Shared Expenses App" assignment.
 
+**Live app:** https://https://flatshare.onrender.com
+
+(demo accounts: aisha / rohan / priya / meera / sam / dev — password `flat123`)
+
 ## What this is
 
 A small full-stack app for a group of flatmates to track shared expenses,
@@ -93,14 +97,6 @@ a few minutes:
    `pip install -r backend/requirements.txt`, start command
    `python3 backend/scripts/seed_and_import.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT --app-dir backend`.
 2. A plain VM/VPS: same two commands behind `systemd` + nginx.
-
-To publish the repo itself:
-```bash
-git remote add origin <your-empty-github-repo-url>
-git push -u origin main
-```
-The local commit history (5+ commits, one per feature slice) will carry over
-as-is — nothing needs to be squashed or rewritten.
 
 ## Answering the five flatmates directly
 
