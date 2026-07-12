@@ -41,6 +41,21 @@ DECISIONS.md               - decision log
 AI_USAGE.md                  - AI usage log
 ```
 
+## Running the tests
+
+```bash
+cd backend
+python3 -m pytest tests/ -v
+```
+
+35 automated tests against a real (temp, isolated) SQLite DB — not mocks —
+covering: auth edge cases (wrong password, duplicate signup, missing/bad
+token), group + time-boxed membership lifecycle (add/remove/rejoin), all
+four split types with exact-sum assertions, USD conversion, zero-sum
+balance + ledger-traceability checks, and the full CSV import → anomaly →
+approve/reject workflow including the double-approval error path. All 35
+currently pass.
+
 ## Running it locally
 
 Requires Python 3.10+.

@@ -32,7 +32,12 @@
 *{box-sizing:border-box;}
 html{scroll-behavior:smooth;}
 body{margin:0;background:var(--paper);color:var(--ink);
-  font-family:'Inter',system-ui,sans-serif; -webkit-font-smoothing:antialiased;}
+  font-family:'Inter',system-ui,sans-serif; -webkit-font-smoothing:antialiased;
+  background-image:
+    radial-gradient(rgba(109,31,36,.025) 1px, transparent 1px),
+    radial-gradient(rgba(109,31,36,.02) 1px, transparent 1px);
+  background-size:26px 26px, 34px 34px;
+  background-position:0 0, 13px 13px;}
 .display{font-family:'Fraunces',Georgia,serif;}
 .mono{font-family:'IBM Plex Mono',ui-monospace,monospace; font-variant-numeric:tabular-nums;}
 h1,h2,h3{margin:0; font-weight:600;}
@@ -75,8 +80,9 @@ button{font-family:inherit; cursor:pointer;}
 .field.invalid .err{display:block;}
 .pw-wrap{position:relative;}
 .pw-wrap input{padding-right:42px;}
-.pw-toggle{position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none;
-  border:none; color:var(--ink-soft); font-size:16px; padding:4px;}
+.pw-toggle{position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none;
+  border:none; color:var(--ink-soft); padding:6px; border-radius:5px; display:flex; align-items:center;}
+.pw-toggle:hover{color:var(--cloth); background:var(--paper-deep);}
 
 /* ============ AUTH SCREEN — the open ledger book ============ */
 #authView{min-height:100vh; display:flex; align-items:center; justify-content:center;
@@ -131,11 +137,13 @@ button{font-family:inherit; cursor:pointer;}
 .user-chip{font-size:13px; opacity:.9; font-family:'IBM Plex Mono',monospace;}
 
 .container{max-width:1040px; margin:0 auto; padding:0 20px 90px;}
-.tabbar{display:flex; gap:2px; margin:22px 0 24px; border-bottom:1.5px solid var(--rule); overflow-x:auto;}
+.tabbar{display:flex; gap:2px; margin:22px 0 24px; border-bottom:1.5px solid var(--rule); overflow-x:auto; position:relative;}
 .tab{padding:12px 18px; font-size:13.5px; font-weight:600; color:var(--ink-soft); white-space:nowrap;
-  border-bottom:2.5px solid transparent; transition:color .15s ease;}
-.tab.active{color:var(--cloth); border-bottom-color:var(--cloth);}
+  position:relative; transition:color .15s ease;}
+.tab.active{color:var(--cloth);}
 .tab:hover{color:var(--cloth);}
+.tab-indicator{position:absolute; bottom:-1.5px; height:2.5px; background:var(--cloth); border-radius:2px;
+  transition:left .28s cubic-bezier(.4,0,.2,1), width .28s cubic-bezier(.4,0,.2,1);}
 .tabcontent{animation:fadeSlide .2s ease;}
 
 .card{background:var(--card); border:1px solid var(--rule); border-radius:8px; padding:24px; margin-bottom:20px;
@@ -207,7 +215,8 @@ button{font-family:inherit; cursor:pointer;}
   justify-content:center; z-index:60; padding:20px; animation:fadeIn .15s ease;}
 @keyframes fadeIn{from{opacity:0;} to{opacity:1;}}
 .modal{background:var(--paper); border-radius:10px; max-width:600px; width:100%; max-height:84vh;
-  overflow:auto; box-shadow:0 30px 60px rgba(0,0,0,.4);}
+  overflow:auto; box-shadow:0 30px 60px rgba(0,0,0,.4); animation:modalIn .22s cubic-bezier(.2,.8,.3,1);}
+@keyframes modalIn{from{opacity:0; transform:scale(.94) translateY(8px);} to{opacity:1; transform:scale(1) translateY(0);}}
 .modal-head{background:var(--cloth); color:var(--paper); padding:20px 24px; display:flex; justify-content:space-between; align-items:flex-start;}
 .modal-head h3{font-family:'Fraunces',serif; font-size:18px;}
 .modal-head .close-x{cursor:pointer; font-size:20px; opacity:.8;}
@@ -216,7 +225,17 @@ button{font-family:inherit; cursor:pointer;}
 .ledger-line .amt{font-family:'IBM Plex Mono',monospace; font-weight:600; white-space:nowrap;}
 .ledger-line .date{color:var(--ink-faint); font-family:'IBM Plex Mono',monospace; font-size:11.5px; display:block; margin-bottom:2px;}
 
-/* ---------- toasts ---------- */
+/* ---------- skeleton loading ---------- */
+.skel{background:linear-gradient(90deg, var(--paper-deep) 25%, #f7efd8 37%, var(--paper-deep) 63%);
+  background-size:400% 100%; animation:skel 1.3s ease infinite; border-radius:5px;}
+@keyframes skel{0%{background-position:100% 0;} 100%{background-position:0 0;}}
+.skel-line{height:14px; margin-bottom:8px; width:100%;}
+.skel-seal{width:112px; height:112px; border-radius:50%; margin:0 auto 10px;}
+
+/* ---------- entrance animation for seal grid ---------- */
+.seal{animation:sealIn .35s cubic-bezier(.2,.8,.3,1) backwards;}
+@keyframes sealIn{from{opacity:0; transform:translateY(10px) scale(.92);} to{opacity:1; transform:translateY(0) scale(1);}}
+
 #toastStack{position:fixed; bottom:22px; right:22px; display:flex; flex-direction:column; gap:10px; z-index:100;}
 .toast{background:var(--ink); color:var(--paper); padding:13px 18px; border-radius:7px; font-size:13.5px;
   box-shadow:0 10px 26px rgba(0,0,0,.3); display:flex; align-items:center; gap:10px; min-width:220px;
@@ -227,6 +246,64 @@ button{font-family:inherit; cursor:pointer;}
 
 .hidden{display:none !important;}
 footer.note{margin-top:36px; font-size:12px; color:var(--ink-soft); border-top:1px solid var(--rule); padding-top:14px;}
+
+/* ---------- skeleton loaders ---------- */
+@keyframes shimmer{0%{background-position:-300px 0;} 100%{background-position:300px 0;}}
+.skel{border-radius:6px; background:linear-gradient(90deg, var(--paper-deep) 25%, #f7ecd4 37%, var(--paper-deep) 63%);
+  background-size:600px 100%; animation:shimmer 1.3s linear infinite;}
+.skel-seal{width:112px; height:112px; border-radius:50%; margin:0 auto 10px;}
+.skel-line{height:14px; margin-bottom:10px;}
+.skel-row{height:52px; border-radius:8px; margin-bottom:10px;}
+
+/* ---------- stagger reveal ---------- */
+@keyframes riseIn{from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);}}
+.stagger > *{animation:riseIn .38s ease both;}
+.stagger > *:nth-child(1){animation-delay:.02s;} .stagger > *:nth-child(2){animation-delay:.06s;}
+.stagger > *:nth-child(3){animation-delay:.10s;} .stagger > *:nth-child(4){animation-delay:.14s;}
+.stagger > *:nth-child(5){animation-delay:.18s;} .stagger > *:nth-child(6){animation-delay:.22s;}
+.stagger > *:nth-child(7){animation-delay:.26s;} .stagger > *:nth-child(n+8){animation-delay:.30s;}
+
+/* ---------- record rows (expenses / members) — replaces plain tables ---------- */
+.rec-toolbar{display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap;}
+.seg{display:flex; background:var(--paper-deep); border-radius:7px; padding:3px; gap:2px;}
+.seg button{background:none; border:none; padding:6px 12px; font-size:12.5px; font-weight:600; color:var(--ink-soft);
+  border-radius:5px; transition:all .13s ease;}
+.seg button.active{background:var(--card); color:var(--cloth); box-shadow:var(--shadow);}
+.rec-list{display:flex; flex-direction:column; gap:9px;}
+.rec-row{display:flex; align-items:center; gap:14px; padding:13px 15px; border:1px solid var(--rule);
+  border-radius:8px; background:var(--card); transition:box-shadow .15s ease, transform .15s ease;}
+.rec-row.clickable{cursor:pointer;}
+.rec-row.clickable:hover{box-shadow:var(--shadow); transform:translateY(-1px);}
+.rec-row .rdate{font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--ink-faint); width:78px; flex-shrink:0;}
+.rec-row .rmain{flex:1; min-width:0;}
+.rec-row .rmain .rtitle{font-weight:600; font-size:14px; margin-bottom:2px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;}
+.rec-row .rmain .rsub{font-size:12px; color:var(--ink-soft);}
+.rec-row .ramt{font-family:'IBM Plex Mono',monospace; font-weight:600; font-size:14.5px; text-align:right; flex-shrink:0; min-width:90px;}
+.split-icon{width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-size:12px; font-weight:700; flex-shrink:0; background:var(--paper-deep); color:var(--ink-soft);}
+.split-icon.equal{background:var(--credit-soft); color:var(--credit);}
+.split-icon.unequal{background:var(--debit-soft); color:var(--debit);}
+.split-icon.percentage{background:var(--amber-soft); color:var(--amber);}
+.split-icon.share{background:#e4e1f2; color:#5b4fa0;}
+
+/* ---------- split preview (live totals in Add Expense) ---------- */
+.split-preview{margin-top:14px; border:1px dashed var(--brass); border-radius:8px; padding:14px 16px; background:var(--amber-soft);}
+.split-preview .sp-head{display:flex; justify-content:space-between; font-family:'IBM Plex Mono',monospace; font-size:12px;
+  font-weight:600; margin-bottom:8px; letter-spacing:.4px;}
+.split-preview .sp-head .ok{color:var(--credit);} .split-preview .sp-head .bad{color:var(--debit);}
+.sp-row{display:flex; justify-content:space-between; font-size:13px; padding:4px 0; color:var(--ink-soft);}
+.sp-row b{color:var(--ink); font-weight:600;}
+.sp-row .sp-amt{font-family:'IBM Plex Mono',monospace;}
+
+/* ---------- confirm dialog ---------- */
+.confirm-box{max-width:400px;}
+.confirm-box .modal-body{padding-top:18px;}
+.confirm-actions{display:flex; gap:10px; justify-content:flex-end; margin-top:18px;}
+
+/* ---------- validation shake ---------- */
+@keyframes shake{10%,90%{transform:translateX(-1px);} 20%,80%{transform:translateX(2px);}
+  30%,50%,70%{transform:translateX(-4px);} 40%,60%{transform:translateX(4px);}}
+.shake{animation:shake .45s ease;}
 
 @media (max-width: 720px){
   .book{grid-template-columns:1fr;}
@@ -287,7 +364,9 @@ footer.note{margin-top:36px; font-size:12px; color:var(--ink-soft); border-top:1
           <label>Password</label>
           <div class="pw-wrap">
             <input id="li-password" type="password" autocomplete="current-password" placeholder="flat123 for demo accounts">
-            <button type="button" class="pw-toggle" onclick="togglePw('li-password', this)">show</button>
+            <button type="button" class="pw-toggle" id="li-pw-btn" onclick="togglePw('li-password','li-pw-btn')" aria-label="Show password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
           </div>
           <div class="err">Enter your password.</div>
         </div>
@@ -309,7 +388,9 @@ footer.note{margin-top:36px; font-size:12px; color:var(--ink-soft); border-top:1
           <label>Password</label>
           <div class="pw-wrap">
             <input id="su-password" type="password" autocomplete="new-password" placeholder="At least 6 characters">
-            <button type="button" class="pw-toggle" onclick="togglePw('su-password', this)">show</button>
+            <button type="button" class="pw-toggle" id="su-pw-btn" onclick="togglePw('su-password','su-pw-btn')" aria-label="Show password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
           </div>
           <div class="err">Use at least 6 characters.</div>
         </div>
@@ -328,18 +409,20 @@ footer.note{margin-top:36px; font-size:12px; color:var(--ink-soft); border-top:1
     </div>
     <div class="spine-right">
       <div class="group-pill"><select id="groupSelect" onchange="onGroupChange()"></select></div>
+      <button class="btn ghost small" style="border-color:rgba(255,255,255,.4); color:#fff;" onclick="openNewGroupModal()">+ New group</button>
       <span class="user-chip" id="whoami"></span>
       <button class="btn secondary small" style="border-color:rgba(255,255,255,.5); color:#fff;" onclick="logout()">Log out</button>
     </div>
   </div>
 
   <div class="container">
-    <div class="tabbar">
+    <div class="tabbar" id="tabbar">
       <div class="tab active" data-tab="balances">Balances</div>
       <div class="tab" data-tab="expenses">Expenses</div>
       <div class="tab" data-tab="add">Add expense</div>
       <div class="tab" data-tab="members">Members</div>
       <div class="tab" data-tab="import">Import &amp; anomalies</div>
+      <div class="tab-indicator" id="tabIndicator"></div>
     </div>
 
     <!-- BALANCES -->
@@ -360,10 +443,19 @@ footer.note{margin-top:36px; font-size:12px; color:var(--ink-soft); border-top:1
     <div id="tab-expenses" class="tabcontent hidden">
       <div class="card">
         <h3>All expenses</h3>
-        <p class="desc">Every expense the group has logged, oldest first.</p>
-        <table class="ledger-table"><thead><tr><th>Date</th><th>Description</th><th>Paid by</th><th>Split</th>
-          <th style="text-align:right">Amount</th><th>Status</th></tr></thead>
-        <tbody id="expensesBody"></tbody></table>
+        <p class="desc">Every expense the group has logged.</p>
+        <div class="rec-toolbar">
+          <div class="seg" id="expenseSort">
+            <button class="active" data-sort="desc">Newest first</button>
+            <button data-sort="asc">Oldest first</button>
+          </div>
+          <div class="seg" id="expenseFilter">
+            <button class="active" data-filter="all">All</button>
+            <button data-filter="active">Active</button>
+            <button data-filter="void">Void</button>
+          </div>
+        </div>
+        <div class="rec-list stagger" id="expensesBody"></div>
       </div>
     </div>
 
@@ -378,10 +470,11 @@ footer.note{margin-top:36px; font-size:12px; color:var(--ink-soft); border-top:1
         </div>
         <div class="row">
           <div class="col field"><label>Paid by</label><select id="ae-payer"></select></div>
-          <div class="col field"><label>Amount</label><input id="ae-amount" type="number" step="0.01" placeholder="0.00"></div>
+          <div class="col field"><label>Amount</label><input id="ae-amount" type="number" step="0.01" placeholder="0.00" oninput="updateFxPreview(); updateSplitPreview();"></div>
           <div class="col field"><label>Currency</label>
-            <select id="ae-currency"><option>INR</option><option>USD</option></select></div>
+            <select id="ae-currency" onchange="updateFxPreview(); updateSplitPreview();"><option>INR</option><option>USD</option></select></div>
         </div>
+        <div id="fxPreview" class="desc" style="margin-top:-10px;"></div>
         <div class="field">
           <label>Split type</label>
           <select id="ae-splittype" onchange="renderSplitRows()" style="max-width:280px;">
@@ -393,8 +486,9 @@ footer.note{margin-top:36px; font-size:12px; color:var(--ink-soft); border-top:1
         </div>
         <div style="margin-top:6px;">
           <div class="eyebrow" style="margin-bottom:8px;">Participants</div>
-          <div id="splitRows"></div>
-          <button class="btn ghost small" onclick="addSplitRow()">+ Add participant</button>
+          <div id="splitRows" oninput="updateSplitPreview()"></div>
+          <button class="btn ghost small" onclick="addSplitRow(); updateSplitPreview();">+ Add participant</button>
+          <div id="splitPreview" class="split-preview" style="display:none;"></div>
         </div>
         <br>
         <button class="btn" id="saveExpenseBtn" onclick="submitExpense()">Save expense</button>
@@ -406,8 +500,7 @@ footer.note{margin-top:36px; font-size:12px; color:var(--ink-soft); border-top:1
       <div class="card">
         <h3>Group members</h3>
         <p class="desc">Membership is time-boxed — a person's splits only count for dates they were actually in the group. This is how the ledger avoids charging someone for a bill from before they moved in.</p>
-        <table class="ledger-table"><thead><tr><th>Name</th><th>Joined</th><th>Left</th><th>Status</th><th></th></tr></thead>
-        <tbody id="membersBody"></tbody></table>
+        <div class="rec-list stagger" id="membersBody"></div>
         <br>
         <div class="row">
           <div class="col field" style="margin-bottom:0;"><input id="newMemberUsername" placeholder="username of an existing account"></div>
@@ -435,6 +528,42 @@ footer.note{margin-top:36px; font-size:12px; color:var(--ink-soft); border-top:1
   </div>
 
   <div class="container"><footer class="note">Flatshare — built for the Spreetail shared-expenses assignment. See README.md, SCOPE.md, DECISIONS.md, AI_USAGE.md in the repo root.</footer></div>
+</div>
+
+<!-- NEW GROUP MODAL -->
+<div id="newGroupModal" class="modal-bg hidden" onclick="if(event.target===this)closeNewGroupModal()">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-head">
+      <h3>Start a new group</h3>
+      <span class="close-x" onclick="closeNewGroupModal()">&times;</span>
+    </div>
+    <div class="modal-body" style="padding-top:16px;">
+      <div class="field" id="ng-name-field">
+        <label>Group name</label>
+        <input id="ng-name" placeholder="e.g. Flat 3B">
+        <div class="err">Give the group a name.</div>
+      </div>
+      <p class="desc" style="margin-top:-8px;">You'll be added as the first member. Invite flatmates from the Members tab once they've signed up.</p>
+      <button class="btn" id="ng-create-btn" onclick="createGroup()" style="width:100%; justify-content:center;">Create group</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div id="confirmModal" class="modal-bg hidden" onclick="if(event.target===this)_confirmResolve(false)">
+  <div class="modal confirm-box">
+    <div class="modal-head">
+      <h3 id="confirmTitle"></h3>
+      <span class="close-x" onclick="_confirmResolve(false)">&times;</span>
+    </div>
+    <div class="modal-body">
+      <p id="confirmMessage" style="font-size:14px; color:var(--ink-soft); line-height:1.5;"></p>
+      <div class="confirm-actions">
+        <button class="btn ghost small" onclick="_confirmResolve(false)">Cancel</button>
+        <button class="btn danger small" id="confirmOkBtn" onclick="_confirmResolve(true)"></button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- LEDGER MODAL -->
@@ -465,6 +594,27 @@ function toast(msg, type='info'){
   setTimeout(()=>{ el.style.transition='opacity .3s ease'; el.style.opacity='0'; setTimeout(()=>el.remove(),300); }, 3400);
 }
 
+function skeletonLine(){ return '<div class="skel skel-line"></div>'.repeat(1); }
+function skeletonSeals(n=4){
+  return Array.from({length:n}).map(()=>`<div style="text-align:center;"><div class="skel skel-seal"></div>
+    <div class="skel skel-line" style="width:60%; margin:0 auto;"></div></div>`).join('');
+}
+
+
+/* ---------- confirm dialog (replaces native confirm()) ---------- */
+let _confirmCallback = null;
+function confirmDialog(title, message, okLabel='Confirm'){
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmMessage').textContent = message;
+  document.getElementById('confirmOkBtn').textContent = okLabel;
+  document.getElementById('confirmModal').classList.remove('hidden');
+  return new Promise(resolve=>{ _confirmCallback = resolve; });
+}
+function _confirmResolve(val){
+  document.getElementById('confirmModal').classList.add('hidden');
+  if(_confirmCallback){ _confirmCallback(val); _confirmCallback = null; }
+}
+
 function authHeaders(){ return TOKEN ? {'Authorization':'Bearer '+TOKEN} : {}; }
 async function api(path, opts={}){
   const res = await fetch(API+path, {...opts, headers:{'Content-Type':'application/json', ...authHeaders(), ...(opts.headers||{})}});
@@ -488,6 +638,7 @@ document.querySelectorAll('[data-authtab]').forEach(t=>t.onclick=()=>{
 document.querySelectorAll('[data-tab]').forEach(t=>t.onclick=()=>{
   document.querySelectorAll('[data-tab]').forEach(x=>x.classList.remove('active'));
   t.classList.add('active');
+  moveTabIndicator(t);
   document.querySelectorAll('.tabcontent').forEach(c=>c.classList.add('hidden'));
   document.getElementById('tab-'+t.dataset.tab).classList.remove('hidden');
   if(t.dataset.tab==='balances') loadBalances();
@@ -496,17 +647,34 @@ document.querySelectorAll('[data-tab]').forEach(t=>t.onclick=()=>{
   if(t.dataset.tab==='import') loadImportReport();
   if(t.dataset.tab==='add'){ populatePayerSelect(); renderSplitRows(); }
 });
+function moveTabIndicator(tabEl){
+  const bar = document.getElementById('tabbar');
+  const ind = document.getElementById('tabIndicator');
+  if(!bar || !ind || !tabEl) return;
+  const barRect = bar.getBoundingClientRect();
+  const tabRect = tabEl.getBoundingClientRect();
+  ind.style.left = (tabRect.left - barRect.left + bar.scrollLeft) + 'px';
+  ind.style.width = tabRect.width + 'px';
+}
+window.addEventListener('resize', ()=>{
+  const active = document.querySelector('.tab.active');
+  if(active) moveTabIndicator(active);
+});
 
 function fillDemo(name){
   document.getElementById('li-username').value = name;
   document.getElementById('li-password').value = 'flat123';
   markInvalid('li-username-field', false); markInvalid('li-password-field', false);
 }
-function togglePw(id, btn){
-  const input = document.getElementById(id);
+const EYE_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-7-11-7a19.9 19.9 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a19.9 19.9 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+function togglePw(inputId, btnId){
+  const input = document.getElementById(inputId);
+  const btn = document.getElementById(btnId);
   const showing = input.type === 'text';
   input.type = showing ? 'password' : 'text';
-  btn.textContent = showing ? 'show' : 'hide';
+  btn.innerHTML = showing ? EYE_ICON : EYE_OFF_ICON;
+  btn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
 }
 
 async function doLogin(){
@@ -553,14 +721,54 @@ async function doSignup(){
 }
 function logout(){ TOKEN=null; localStorage.removeItem('token'); location.reload(); }
 
+function openNewGroupModal(){
+  document.getElementById('ng-name').value = '';
+  markInvalid('ng-name-field', false);
+  document.getElementById('newGroupModal').classList.remove('hidden');
+  setTimeout(()=>document.getElementById('ng-name').focus(), 50);
+}
+function closeNewGroupModal(){ document.getElementById('newGroupModal').classList.add('hidden'); }
+async function createGroup(){
+  const name = document.getElementById('ng-name').value.trim();
+  markInvalid('ng-name-field', !name);
+  if(!name) return;
+  const btn = document.getElementById('ng-create-btn');
+  setBtnLoading(btn, true, 'Creating…');
+  try{
+    const g = await api('/groups', {method:'POST', body: JSON.stringify({name})});
+    toast(`"${g.name}" created.`, 'success');
+    closeNewGroupModal();
+    GROUPS = await api('/groups');
+    const sel = document.getElementById('groupSelect');
+    sel.innerHTML = GROUPS.map(x=>`<option value="${x.id}">${x.name}</option>`).join('');
+    sel.value = g.id;
+    await onGroupChange();
+  }catch(e){ toast('Could not create the group.', 'error'); }
+  finally{ setBtnLoading(btn, false); }
+}
+document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeLedger(); closeNewGroupModal();
+  if(!document.getElementById('confirmModal').classList.contains('hidden')) _confirmResolve(false); }});
+
 async function enterApp(){
   document.getElementById('authView').classList.add('hidden');
   document.getElementById('appView').classList.remove('hidden');
   document.getElementById('whoami').textContent = CURRENT_USER.display_name;
   GROUPS = await api('/groups');
   const sel = document.getElementById('groupSelect');
-  sel.innerHTML = GROUPS.map(g=>`<option value="${g.id}">${g.name}</option>`).join('') || '<option>No groups yet</option>';
-  if(GROUPS.length){ CURRENT_GROUP = GROUPS[0].id; sel.value = CURRENT_GROUP; await onGroupChange(); }
+  sel.innerHTML = GROUPS.map(g=>`<option value="${g.id}">${g.name}</option>`).join('') || '<option value="">No groups yet</option>';
+  requestAnimationFrame(()=>moveTabIndicator(document.querySelector('.tab.active')));
+  if(GROUPS.length){
+    CURRENT_GROUP = GROUPS[0].id; sel.value = CURRENT_GROUP; await onGroupChange();
+  } else {
+    CURRENT_GROUP = null;
+    showNoGroupState();
+    setTimeout(openNewGroupModal, 350);
+  }
+}
+function showNoGroupState(){
+  const msg = '<div class="empty"><span class="big">📖</span>Start a group to open your ledger.<br><button class="btn small" style="margin-top:12px;" onclick="openNewGroupModal()">+ New group</button></div>';
+  document.getElementById('sealGrid').innerHTML = msg;
+  document.getElementById('settleBody').innerHTML = '';
 }
 async function onGroupChange(){
   CURRENT_GROUP = parseInt(document.getElementById('groupSelect').value);
@@ -571,14 +779,18 @@ async function onGroupChange(){
 
 /* ---------- balances ---------- */
 async function loadBalances(){
-  const data = await api(`/groups/${CURRENT_GROUP}/balances`);
+  if(!CURRENT_GROUP){ showNoGroupState(); return; }
   const grid = document.getElementById('sealGrid');
+  const sbody = document.getElementById('settleBody');
+  grid.innerHTML = skeletonSeals(MEMBERS.filter(m=>!m.is_guest).length || 4);
+  sbody.innerHTML = skeletonLine();
+  const data = await api(`/groups/${CURRENT_GROUP}/balances`);
   const nameToId = {}; MEMBERS.forEach(m=>nameToId[m.display_name]=m.user_id);
   const entries = Object.entries(data.net_balances);
-  grid.innerHTML = entries.length ? entries.map(([name,bal])=>{
+  grid.innerHTML = entries.length ? entries.map(([name,bal],i)=>{
     const credit = bal >= 0;
     const uid = nameToId[name];
-    return `<div class="seal" onclick="showLedger(${uid}, '${name}')">
+    return `<div class="seal" style="animation-delay:${i*55}ms" onclick="showLedger(${uid}, '${name}')">
       <div class="seal-disc ${credit?'credit':'debit'}">
         <span class="amt">₹${Math.abs(bal).toLocaleString('en-IN',{maximumFractionDigits:0})}</span>
         <span class="lbl">${credit?'is owed':'owes'}</span>
@@ -588,7 +800,6 @@ async function loadBalances(){
     </div>`;
   }).join('') : '<div class="empty"><span class="big">📖</span>No balances yet — add an expense to get started.</div>';
 
-  const sbody = document.getElementById('settleBody');
   sbody.innerHTML = data.settle_up_suggestions.length ? data.settle_up_suggestions.map(s=>
     `<div class="settle-row"><b>${s.from}</b><span class="arrow">→</span><span>${s.to}</span>
       <span class="amt">₹${s.amount.toLocaleString('en-IN',{minimumFractionDigits:2})}</span></div>`
@@ -606,27 +817,71 @@ async function showLedger(userId, name){
   document.getElementById('ledgerModal').classList.remove('hidden');
 }
 function closeLedger(){ document.getElementById('ledgerModal').classList.add('hidden'); }
-document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeLedger(); });
 
 /* ---------- expenses ---------- */
-async function loadExpenses(){
-  const exps = await api(`/groups/${CURRENT_GROUP}/expenses`);
-  document.getElementById('expensesBody').innerHTML = exps.length ? exps.map(e=>{
-    const pillClass = e.status==='active'?'active':(e.status==='void'?'void':'pending');
-    return `<tr><td class="mono">${e.date.slice(0,10)}</td><td>${e.description}</td><td>${e.paid_by||'—'}</td>
-      <td>${e.split_type}</td><td class="amt-cell">₹${e.amount_inr.toLocaleString('en-IN',{minimumFractionDigits:2})}</td>
-      <td><span class="pill ${pillClass}">${e.status}</span></td></tr>`;
-  }).join('') : '<tr><td colspan="6"><div class="empty">No expenses logged yet.</div></td></tr>';
+let EXPENSE_CACHE = [];
+let EXPENSE_SORT = 'desc';
+let EXPENSE_FILTER = 'all';
+const SPLIT_ICON = {equal:'=', unequal:'≠', percentage:'%', share:'÷'};
+
+function splitSummary(e){
+  if(e.split_type === 'equal') return `Split evenly · ${e.splits.length} people`;
+  if(e.split_type === 'unequal') return `Unequal split · ${e.splits.length} people`;
+  if(e.split_type === 'percentage') return `By percentage · ${e.splits.length} people`;
+  if(e.split_type === 'share') return `By share · ${e.splits.length} people`;
+  return `${e.splits.length} people`;
 }
+function renderExpenseList(){
+  const el = document.getElementById('expensesBody');
+  let rows = [...EXPENSE_CACHE];
+  if(EXPENSE_FILTER !== 'all') rows = rows.filter(e=>e.status === EXPENSE_FILTER);
+  rows.sort((a,b)=> EXPENSE_SORT==='desc' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date));
+  if(!rows.length){ el.innerHTML = '<div class="empty"><span class="big">🧾</span>No expenses match this filter.</div>'; return; }
+  el.innerHTML = rows.map(e=>{
+    const pillClass = e.status==='active'?'active':(e.status==='void'?'void':'pending');
+    return `<div class="rec-row">
+      <span class="rdate">${e.date.slice(0,10)}</span>
+      <span class="split-icon ${e.split_type}" title="${e.split_type}">${SPLIT_ICON[e.split_type]||'?'}</span>
+      <div class="rmain">
+        <div class="rtitle">${e.description}</div>
+        <div class="rsub">Paid by ${e.paid_by||'—'} · ${splitSummary(e)}</div>
+      </div>
+      <span class="pill ${pillClass}">${e.status}</span>
+      <span class="ramt">₹${e.amount_inr.toLocaleString('en-IN',{minimumFractionDigits:2})}</span>
+    </div>`;
+  }).join('');
+}
+async function loadExpenses(){
+  document.getElementById('expensesBody').innerHTML =
+    Array.from({length:5}).map(()=>'<div class="skel skel-row"></div>').join('');
+  if(!CURRENT_GROUP) return;
+  EXPENSE_CACHE = await api(`/groups/${CURRENT_GROUP}/expenses`);
+  renderExpenseList();
+}
+document.querySelectorAll('#expenseSort button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#expenseSort button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); EXPENSE_SORT = b.dataset.sort; renderExpenseList();
+});
+document.querySelectorAll('#expenseFilter button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#expenseFilter button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); EXPENSE_FILTER = b.dataset.filter; renderExpenseList();
+});
 
 /* ---------- members ---------- */
 async function loadMembers(){
+  document.getElementById('membersBody').innerHTML =
+    Array.from({length:4}).map(()=>'<div class="skel skel-row"></div>').join('');
+  if(!CURRENT_GROUP) return;
   MEMBERS = await api(`/groups/${CURRENT_GROUP}/members`);
   document.getElementById('membersBody').innerHTML = MEMBERS.map(m=>`
-    <tr><td>${m.display_name}${m.is_guest?' <span class="pill void">guest</span>':''}</td>
-    <td class="mono">${m.joined_at.slice(0,10)}</td><td class="mono">${m.left_at?m.left_at.slice(0,10):'—'}</td>
-    <td>${m.active?'<span class="pill active">active</span>':'<span class="pill void">left</span>'}</td>
-    <td>${m.active?`<button class="btn danger small" onclick="removeMember(${m.user_id})">Mark as left</button>`:''}</td></tr>
+    <div class="rec-row">
+      <div class="rmain">
+        <div class="rtitle">${m.display_name}${m.is_guest?' <span class="pill void">guest</span>':''}</div>
+        <div class="rsub">Joined ${m.joined_at.slice(0,10)}${m.left_at?` · Left ${m.left_at.slice(0,10)}`:''}</div>
+      </div>
+      ${m.active?'<span class="pill active">active</span>':'<span class="pill void">left</span>'}
+      ${m.active && !m.is_guest?`<button class="btn danger small" onclick="removeMember(${m.user_id}, '${m.display_name}')">Mark as left</button>`:''}
+    </div>
   `).join('');
 }
 async function addMember(){
@@ -639,9 +894,15 @@ async function addMember(){
     loadMembers();
   }catch(e){ toast("Couldn't find that username.", 'error'); }
 }
-async function removeMember(userId){
+async function removeMember(userId, name){
+  const ok = await confirmDialog(
+    'Mark as left?',
+    `${name} will stop appearing in new expense splits from today onward. Past expenses they were part of are unaffected — nothing is deleted.`,
+    'Mark as left'
+  );
+  if(!ok) return;
   await api(`/groups/${CURRENT_GROUP}/members/${userId}/remove`, {method:'POST'});
-  toast('Marked as left — future expenses will no longer split to them.', 'success');
+  toast(`${name} marked as left.`, 'success');
   loadMembers();
 }
 
@@ -649,11 +910,62 @@ async function removeMember(userId){
 function populatePayerSelect(){
   const sel = document.getElementById('ae-payer');
   sel.innerHTML = MEMBERS.filter(m=>!m.is_guest).map(m=>`<option value="${m.display_name.toLowerCase()}">${m.display_name}</option>`).join('');
+  const dateEl = document.getElementById('ae-date');
+  if(!dateEl.value) dateEl.value = new Date().toISOString().slice(0,10);
+}
+function updateFxPreview(){
+  const el = document.getElementById('fxPreview');
+  const currency = document.getElementById('ae-currency').value;
+  const amount = parseFloat(document.getElementById('ae-amount').value);
+  if(currency === 'USD' && amount > 0){
+    const inr = amount * 83.50;
+    el.innerHTML = `≈ ₹${inr.toLocaleString('en-IN',{minimumFractionDigits:2})} at a fixed rate of 1 USD = ₹83.50 (see DECISIONS.md)`;
+  } else { el.innerHTML = ''; }
+}
+function updateSplitPreview(){
+  const el = document.getElementById('splitPreview');
+  const type = document.getElementById('ae-splittype').value;
+  const amount = parseFloat(document.getElementById('ae-amount').value) || 0;
+  const currency = document.getElementById('ae-currency').value;
+  const amountInr = currency === 'USD' ? amount * 83.50 : amount;
+  const rows = [...document.querySelectorAll('#splitRows .split-row')]
+    .map(r=>({name:r.querySelectorAll('input')[0].value.trim(), raw:parseFloat(r.querySelectorAll('input')[1].value)}))
+    .filter(r=>r.name);
+  if(!rows.length || amountInr <= 0){ el.classList.remove('shake'); el.innerHTML=''; el.style.display='none'; return; }
+  el.style.display='block';
+
+  let shares = [], headHtml = '';
+  if(type === 'equal'){
+    const per = amountInr / rows.length;
+    shares = rows.map(r=>({name:r.name, amt:per}));
+    headHtml = `<span>${rows.length} people, split evenly</span><span class="ok">✓ ₹${amountInr.toLocaleString('en-IN',{minimumFractionDigits:2})} total</span>`;
+  } else if(type === 'unequal'){
+    const total = rows.reduce((s,r)=>s+(isNaN(r.raw)?0:r.raw),0);
+    const diff = Math.round((amountInr-total)*100)/100;
+    shares = rows.map(r=>({name:r.name, amt:isNaN(r.raw)?0:r.raw}));
+    headHtml = Math.abs(diff)<0.01
+      ? `<span>Exact amounts</span><span class="ok">✓ adds up to ₹${amountInr.toLocaleString('en-IN',{minimumFractionDigits:2})}</span>`
+      : `<span>Exact amounts</span><span class="bad">⚠ ${diff>0?'short':'over'} by ₹${Math.abs(diff).toLocaleString('en-IN',{minimumFractionDigits:2})}</span>`;
+  } else if(type === 'percentage'){
+    const total = rows.reduce((s,r)=>s+(isNaN(r.raw)?0:r.raw),0);
+    const factor = total>0 ? 100/total : 0;
+    shares = rows.map(r=>({name:r.name, amt: total>0 ? amountInr*(isNaN(r.raw)?0:r.raw)*factor/100 : 0, pct:r.raw}));
+    headHtml = Math.abs(total-100)<0.01
+      ? `<span>Percentages</span><span class="ok">✓ totals 100%</span>`
+      : `<span>Percentages total ${total}%</span><span class="bad">⚠ will be normalized to 100% on save</span>`;
+  } else if(type === 'share'){
+    const total = rows.reduce((s,r)=>s+(isNaN(r.raw)?0:r.raw),0);
+    shares = rows.map(r=>({name:r.name, amt: total>0 ? amountInr*(isNaN(r.raw)?0:r.raw)/total : 0, shares:r.raw}));
+    headHtml = `<span>${total||0} total shares</span><span>${total>0?'₹'+(amountInr/total).toLocaleString('en-IN',{minimumFractionDigits:2})+' per share':''}</span>`;
+  }
+  el.innerHTML = `<div class="sp-head">${headHtml}</div>` +
+    shares.map(s=>`<div class="sp-row"><b>${s.name}</b><span class="sp-amt">₹${(s.amt||0).toLocaleString('en-IN',{minimumFractionDigits:2})}</span></div>`).join('');
 }
 function renderSplitRows(){
   const type = document.getElementById('ae-splittype').value;
   document.getElementById('splitRows').innerHTML='';
   MEMBERS.filter(m=>m.active && !m.is_guest).forEach(m=>addSplitRow(m.display_name, type));
+  updateSplitPreview();
 }
 function addSplitRow(name='', type=null){
   type = type || document.getElementById('ae-splittype').value;
@@ -661,7 +973,7 @@ function addSplitRow(name='', type=null){
   const placeholder = type==='equal' ? 'n/a' : (type==='percentage' ? '%' : (type==='share' ? 'shares' : 'amount ₹'));
   div.innerHTML = `<input type="text" placeholder="username" value="${name.toLowerCase()}">
     <input type="number" step="0.01" placeholder="${placeholder}" ${type==='equal'?'disabled':''}>
-    <button type="button" class="rm" onclick="this.parentElement.remove()" title="Remove">&times;</button>`;
+    <button type="button" class="rm" onclick="this.parentElement.remove(); updateSplitPreview();" title="Remove">&times;</button>`;
   document.getElementById('splitRows').appendChild(div);
 }
 async function submitExpense(){
@@ -670,7 +982,10 @@ async function submitExpense(){
   const desc = document.getElementById('ae-desc').value.trim();
   const amount = parseFloat(document.getElementById('ae-amount').value);
   const date = document.getElementById('ae-date').value;
-  if(!desc || !amount || !date){ toast('Fill in description, amount, and date first.', 'error'); return; }
+  if(!desc || !amount || amount <= 0 || !date){
+    toast('Fill in a description, a positive amount, and a date first.', 'error');
+    return;
+  }
   const participants = {};
   document.querySelectorAll('#splitRows .split-row').forEach(r=>{
     const inputs = r.querySelectorAll('input');
@@ -678,6 +993,7 @@ async function submitExpense(){
     if(!uname) return;
     participants[uname] = split_type==='equal' ? 0 : parseFloat(inputs[1].value || 0);
   });
+  if(!Object.keys(participants).length){ toast('Add at least one participant.', 'error'); return; }
   setBtnLoading(btn, true, 'Saving…');
   try{
     await api('/expenses', {method:'POST', body: JSON.stringify({
@@ -685,31 +1001,40 @@ async function submitExpense(){
       paid_by_username: document.getElementById('ae-payer').value, amount,
       currency: document.getElementById('ae-currency').value, split_type, participants
     })});
-    toast('Expense saved.', 'success');
+    toast('Expense saved — visible in the ledger immediately.', 'success');
     document.getElementById('ae-desc').value=''; document.getElementById('ae-amount').value='';
-  }catch(e){ toast('Could not save — check the participant usernames.', 'error'); }
+    document.getElementById('ae-date').value = new Date().toISOString().slice(0,10);
+    document.getElementById('ae-splittype').value = 'equal';
+    renderSplitRows();
+  }catch(e){ toast('Could not save — check the participant usernames match real accounts.', 'error'); }
   finally{ setBtnLoading(btn, false); }
 }
 
 /* ---------- import & anomalies ---------- */
 async function loadImportReport(){
+  if(!CURRENT_GROUP){
+    document.getElementById('importSummary').innerHTML = '<div class="empty">Start a group first.</div>';
+    document.getElementById('pendingList').innerHTML = '';
+    return;
+  }
+  const importCard = document.getElementById('importSummary');
+  importCard.innerHTML = skeletonLine();
   const pending = await api(`/groups/${CURRENT_GROUP}/import/pending`);
   renderPending(pending);
-  for(let b=20; b>=1; b--){
-    try{
-      const rep = await api(`/groups/${CURRENT_GROUP}/import/report/${b}`);
-      document.getElementById('importSummary').innerHTML =
-        `<b>${rep.batch.filename}</b> — ${rep.batch.total_rows} rows, ${rep.batch.anomaly_count} flagged, imported ${rep.batch.imported_at.slice(0,10)}`;
-      document.getElementById('importBody').innerHTML = rep.anomalies.map(a=>{
-        const cls = a.status==='pending_approval'?'pending':(a.status==='approved'||a.status==='auto_resolved'?'active':'void');
-        return `<tr><td class="mono">${a.row_number}</td><td class="mono">${a.types}</td>
-          <td>${a.description}<div style="color:var(--ink-soft); font-size:12px; margin-top:3px;">${a.policy_applied}</div></td>
-          <td><span class="pill ${cls}">${a.status}</span></td></tr>`;
-      }).join('');
-      return;
-    }catch(e){ continue; }
+  try{
+    const rep = await api(`/groups/${CURRENT_GROUP}/import/latest`);
+    document.getElementById('importSummary').innerHTML =
+      `<b>${rep.batch.filename}</b> — ${rep.batch.total_rows} rows, ${rep.batch.anomaly_count} flagged, imported ${rep.batch.imported_at.slice(0,10)}`;
+    document.getElementById('importBody').innerHTML = rep.anomalies.map(a=>{
+      const cls = a.status==='pending_approval'?'pending':(a.status==='approved'||a.status==='auto_resolved'?'active':'void');
+      return `<tr><td class="mono">${a.row_number}</td><td class="mono">${a.types}</td>
+        <td>${a.description}<div style="color:var(--ink-soft); font-size:12px; margin-top:3px;">${a.policy_applied}</div></td>
+        <td><span class="pill ${cls}">${a.status}</span></td></tr>`;
+    }).join('');
+  }catch(e){
+    document.getElementById('importSummary').innerHTML = '<div class="empty"><span class="big">📭</span>No import has been run yet for this group — run <span class="mono">scripts/seed_and_import.py</span>.</div>';
+    document.getElementById('importBody').innerHTML = '';
   }
-  document.getElementById('importSummary').innerHTML = '<div class="empty">No import has been run yet — run scripts/seed_and_import.py.</div>';
 }
 function renderPending(list){
   const el = document.getElementById('pendingList');

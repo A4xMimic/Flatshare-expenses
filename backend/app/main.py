@@ -154,7 +154,7 @@ def list_members(group_id: int, db: Session = Depends(get_db)):
 
 
 @app.post("/groups/{group_id}/members")
-def add_member(group_id: int, req: MemberAddRequest, db: Session = Depends(get_db)):
+def add_member(group_id: int, req: MemberAddRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     u = db.query(User).filter(User.username == req.username.strip().lower()).first()
     if not u:
         raise HTTPException(404, "No such user")
@@ -165,7 +165,7 @@ def add_member(group_id: int, req: MemberAddRequest, db: Session = Depends(get_d
 
 
 @app.post("/groups/{group_id}/members/{user_id}/remove")
-def remove_member(group_id: int, user_id: int, db: Session = Depends(get_db)):
+def remove_member(group_id: int, user_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     m = (db.query(GroupMembership)
          .filter(GroupMembership.group_id == group_id, GroupMembership.user_id == user_id,
                  GroupMembership.left_at.is_(None))
@@ -179,7 +179,7 @@ def remove_member(group_id: int, user_id: int, db: Session = Depends(get_db)):
 
 # ---------- expense routes ----------
 @app.post("/expenses")
-def create_expense(req: ExpenseCreateRequest, db: Session = Depends(get_db)):
+def create_expense(req: ExpenseCreateRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     payer = db.query(User).filter(User.username == req.paid_by_username.strip().lower()).first()
     if not payer:
         raise HTTPException(404, "Payer not found")
@@ -241,7 +241,7 @@ def list_expenses(group_id: int, db: Session = Depends(get_db)):
 
 # ---------- settlements ----------
 @app.post("/settlements")
-def create_settlement(req: SettlementCreateRequest, db: Session = Depends(get_db)):
+def create_settlement(req: SettlementCreateRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     payer = db.query(User).filter(User.username == req.paid_by_username.strip().lower()).first()
     payee = db.query(User).filter(User.username == req.paid_to_username.strip().lower()).first()
     if not payer or not payee:
@@ -280,7 +280,8 @@ def user_ledger(group_id: int, user_id: int, db: Session = Depends(get_db)):
 
 # ---------- CSV import ----------
 @app.post("/groups/{group_id}/import")
-def import_expenses(group_id: int, filepath: str, imported_by_user_id: int, db: Session = Depends(get_db)):
+def import_expenses(group_id: int, filepath: str, imported_by_user_id: int,
+                     user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     result = importer_module.import_csv(db, group_id, filepath, imported_by_user_id)
     return result
 

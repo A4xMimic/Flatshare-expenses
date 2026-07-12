@@ -131,13 +131,13 @@ class TestGroupsAndMembers:
         r = client.post("/auth/signup", json={"username": "flatmate2", "password": "abcdef", "display_name": "Flatmate Two"})
         assert r.status_code == 200
 
-        r = client.post(f"/groups/{gid}/members", json={"username": "flatmate2"})
+        r = client.post(f"/groups/{gid}/members", json={"username": "flatmate2"}, headers=h)
         assert r.status_code == 200
         members = client.get(f"/groups/{gid}/members").json()
         assert len(members) == 2
 
         flatmate2_id = next(m["user_id"] for m in members if m["display_name"] == "Flatmate Two")
-        r = client.post(f"/groups/{gid}/members/{flatmate2_id}/remove")
+        r = client.post(f"/groups/{gid}/members/{flatmate2_id}/remove", headers=h)
         assert r.status_code == 200
         members = client.get(f"/groups/{gid}/members").json()
         assert next(m for m in members if m["user_id"] == flatmate2_id)["active"] is False
@@ -145,7 +145,7 @@ class TestGroupsAndMembers:
     def test_add_nonexistent_username_to_group_fails(self, client):
         h = auth_header(client, "loginuser2")
         gid = client.post("/groups", json={"name": "Ghost Flat"}, headers=h).json()["id"]
-        r = client.post(f"/groups/{gid}/members", json={"username": "nobody_here_123"})
+        r = client.post(f"/groups/{gid}/members", json={"username": "nobody_here_123"}, headers=h)
         assert r.status_code == 404
 
 
@@ -157,7 +157,7 @@ class TestSplitTypes:
         gid = client.post("/groups", json={"name": "Split Test Flat"}, headers=h).json()["id"]
         for uname, disp in [("splitalice", "Alice"), ("splitbob", "Bob"), ("splitcarl", "Carl")]:
             client.post("/auth/signup", json={"username": uname, "password": "abcdef", "display_name": disp})
-            client.post(f"/groups/{gid}/members", json={"username": uname})
+            client.post(f"/groups/{gid}/members", json={"username": uname}, headers=h)
         return gid
 
     def test_equal_split_sums_exactly(self, client, split_group):
@@ -165,7 +165,7 @@ class TestSplitTypes:
             "group_id": split_group, "description": "Equal test", "expense_date": "2026-01-01T00:00:00",
             "paid_by_username": "splitalice", "amount": 100.00, "currency": "INR", "split_type": "equal",
             "participants": {"splitalice": 0, "splitbob": 0, "splitcarl": 0},
-        })
+        }, headers=auth_header(client, "loginuser2"))
         assert r.status_code == 200
         eid = r.json()["id"]
         exp = next(e for e in client.get(f"/groups/{split_group}/expenses").json() if e["id"] == eid)
@@ -180,7 +180,7 @@ class TestSplitTypes:
             "group_id": split_group, "description": "Unequal test", "expense_date": "2026-01-02T00:00:00",
             "paid_by_username": "splitalice", "amount": 300.00, "currency": "INR", "split_type": "unequal",
             "participants": {"splitalice": 100, "splitbob": 150, "splitcarl": 50},
-        })
+        }, headers=auth_header(client, "loginuser2"))
         assert r.status_code == 200
         exp = next(e for e in client.get(f"/groups/{split_group}/expenses").json() if e["id"] == r.json()["id"])
         by_name = {s["user"]: s["amount"] for s in exp["splits"]}
@@ -191,7 +191,7 @@ class TestSplitTypes:
             "group_id": split_group, "description": "Percentage test", "expense_date": "2026-01-03T00:00:00",
             "paid_by_username": "splitalice", "amount": 200.00, "currency": "INR", "split_type": "percentage",
             "participants": {"splitalice": 30, "splitbob": 30, "splitcarl": 50},  # sums to 110
-        })
+        }, headers=auth_header(client, "loginuser2"))
         assert r.status_code == 200
         exp = next(e for e in client.get(f"/groups/{split_group}/expenses").json() if e["id"] == r.json()["id"])
         total = sum(s["amount"] for s in exp["splits"])
@@ -202,7 +202,7 @@ class TestSplitTypes:
             "group_id": split_group, "description": "Share test", "expense_date": "2026-01-04T00:00:00",
             "paid_by_username": "splitalice", "amount": 400.00, "currency": "INR", "split_type": "share",
             "participants": {"splitalice": 2, "splitbob": 1, "splitcarl": 1},  # 2:1:1 -> 200/100/100
-        })
+        }, headers=auth_header(client, "loginuser2"))
         assert r.status_code == 200
         exp = next(e for e in client.get(f"/groups/{split_group}/expenses").json() if e["id"] == r.json()["id"])
         by_name = {s["user"]: s["amount"] for s in exp["splits"]}
@@ -213,7 +213,7 @@ class TestSplitTypes:
             "group_id": split_group, "description": "Bad split", "expense_date": "2026-01-05T00:00:00",
             "paid_by_username": "splitalice", "amount": 100.00, "currency": "INR", "split_type": "nonsense",
             "participants": {"splitalice": 0},
-        })
+        }, headers=auth_header(client, "loginuser2"))
         assert r.status_code == 400
 
     def test_unknown_payer_rejected(self, client, split_group):
@@ -221,7 +221,7 @@ class TestSplitTypes:
             "group_id": split_group, "description": "Bad payer", "expense_date": "2026-01-06T00:00:00",
             "paid_by_username": "nobody_xyz", "amount": 100.00, "currency": "INR", "split_type": "equal",
             "participants": {"splitalice": 0},
-        })
+        }, headers=auth_header(client, "loginuser2"))
         assert r.status_code == 404
 
 
@@ -251,19 +251,19 @@ class TestBalancesAndLedger:
         gid = client.post("/groups", json={"name": "Settle Test"}, headers=h).json()["id"]
         for uname, disp in [("settlea", "SA"), ("settleb", "SB")]:
             client.post("/auth/signup", json={"username": uname, "password": "abcdef", "display_name": disp})
-            client.post(f"/groups/{gid}/members", json={"username": uname})
+            client.post(f"/groups/{gid}/members", json={"username": uname}, headers=h)
         client.post("/expenses", json={
             "group_id": gid, "description": "Shared thing", "expense_date": "2026-01-01T00:00:00",
             "paid_by_username": "settlea", "amount": 100, "currency": "INR", "split_type": "equal",
             "participants": {"settlea": 0, "settleb": 0},
-        })
+        }, headers=h)
         before = client.get(f"/groups/{gid}/balances").json()["net_balances"]
         assert before["SB"] == -50.0 and before["SA"] == 50.0
 
         client.post("/settlements", json={
             "group_id": gid, "paid_by_username": "settleb", "paid_to_username": "settlea",
             "amount": 50, "settled_at": "2026-01-05T00:00:00",
-        })
+        }, headers=h)
         after = client.get(f"/groups/{gid}/balances").json()["net_balances"]
         assert after["SB"] == 0.0 and after["SA"] == 0.0
 
@@ -369,13 +369,13 @@ def test_full_new_user_journey(client):
 
     gid = client.post("/groups", json={"name": "Journey Flat"}, headers=h).json()["id"]
     client.post("/auth/signup", json={"username": "journeymate", "password": "abcdef", "display_name": "Mate"})
-    client.post(f"/groups/{gid}/members", json={"username": "journeymate"})
+    client.post(f"/groups/{gid}/members", json={"username": "journeymate"}, headers=h)
 
     r = client.post("/expenses", json={
         "group_id": gid, "description": "First shared bill", "expense_date": "2026-06-01T00:00:00",
         "paid_by_username": "journeyuser", "amount": 500, "currency": "INR", "split_type": "equal",
         "participants": {"journeyuser": 0, "journeymate": 0},
-    })
+    }, headers=h)
     assert r.status_code == 200
 
     balances = client.get(f"/groups/{gid}/balances").json()["net_balances"]
